@@ -1,49 +1,41 @@
 import express from "express";
+import type { Champion } from "./types/champion.js";
+import { getChampions } from "./services/dataDragon.js";
 
 const app = express();
 
 const PORT = 3000;
 
-app.get("/hello", (req, res) => {
-    res.send("Hello from RiftLab.");
-});
+// load champions and start server
+try {
+    const champions: Champion[] = await getChampions();
 
-interface Champion {
-    name: string,
-    hp: number,
-    attackRange: number
+    // route handlers 
+    app.get("/hello", (req, res) => {
+        res.send("Hello from RiftStatHub.");
+    });
+    
+    app.get("/api/champions", (req, res) => {
+        res.json(champions);
+    });
+    
+    app.get("/api/champions/:name", (req, res) => {
+        const champName = req.params.name.toLowerCase();
+        const champion = champions.find(champ => champ.name.toLowerCase() === champName);
+        if (!champion) {
+            res.status(404).json({
+                error: "Champion not found"
+            });
+        } else {
+            res.json(champion);
+        }
+    });
+    // end route handlers
+    
+    app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+    });
+} catch (error) {
+    console.error("Failed to start server:", error);
+    process.exitCode = 1;
 }
-
-const champions: Champion[] = [
-    {
-        name: "Ahri",
-        hp: 590,
-        attackRange: 550
-    },
-    {
-        name: "Lux",
-        hp: 500,
-        attackRange: 600
-    },
-    {
-        name: "Garen",
-        hp: 800,
-        attackRange: 200
-    }
-];
-
-app.get("/api/champions/:name", (req, res) => {
-    const champName = req.params.name.toLowerCase();
-    const champion = champions.find(champ => champ.name.toLowerCase() === champName);
-    if (!champion) {
-        res.status(404).json({
-            error: "Champion not found"
-        });
-    } else {
-        res.json(champion);
-    }
-});
-
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
